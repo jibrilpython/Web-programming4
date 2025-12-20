@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Прогноз Погоды</title>
     <style>
-        /* === Базовые стили и переменные === */
+        /*  Базовые стили и переменные  */
         :root {
             --primary-color: #4a90e2;
             --secondary-color: #357abd;
@@ -48,7 +48,7 @@
             margin-bottom: 10px;
         }
 
-        /* === Форма поиска и кнопки === */
+        /*  Форма поиска и кнопки */
         .controls {
             display: flex;
             flex-direction: column;
@@ -97,7 +97,7 @@
         .btn-refresh:hover { background-color: #219150; }
         .btn:disabled { background-color: #ccc; cursor: not-allowed; }
 
-        /* === Выпадающий список поиска === */
+        /*  Выпадающий список поиска  */
         .suggestions {
             position: absolute;
             top: 100%;
@@ -133,7 +133,7 @@
             display: none;
         }
 
-        /* === Карточки погоды === */
+        /*  Карточки погоды  */
         .weather-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -202,7 +202,7 @@
         .day-temp { font-weight: bold; }
         .day-icon { font-size: 1.5rem; }
 
-        /* === Состояния загрузки и ошибок === */
+        /*  Состояния загрузки и ошибок  */
         .loader {
             text-align: center;
             padding: 40px;
@@ -218,7 +218,7 @@
             box-shadow: var(--shadow);
         }
 
-        /* === Адаптивность === */
+        /*  Адаптивность  */
         @media (max-width: 600px) {
             .search-row {
                 flex-direction: column;
@@ -263,7 +263,7 @@
             isLoading: false
         };
 
-        // --- Вспомогательные функции DOM (БЕЗ innerHTML) ---
+        // --- Вспомогательные функции DOM  ---
         function el(tag, props = {}, children = []) {
             const element = document.createElement(tag);
             
