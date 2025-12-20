@@ -1,1 +1,541 @@
-hey
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Прогноз Погоды</title>
+    <style>
+        /* === Базовые стили и переменные === */
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #357abd;
+            --error-color: #d0021b;
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-secondary: #666666;
+            --border-radius: 12px;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        /* === Форма поиска и кнопки === */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            position: relative;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 10px;
+            position: relative;
+        }
+
+        input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .btn-add { background-color: var(--primary-color); }
+        .btn-add:hover { background-color: var(--secondary-color); }
+        .btn-refresh { background-color: #27ae60; }
+        .btn-refresh:hover { background-color: #219150; }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        /* === Выпадающий список поиска === */
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-top: none;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+            list-style: none;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .suggestion-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .suggestion-item:hover {
+            background-color: #f0f0f0;
+        }
+
+        .error-msg {
+            color: var(--error-color);
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        /* === Карточки погоды === */
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .weather-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .city-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .btn-remove {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .btn-remove:hover { color: var(--error-color); }
+
+        .forecast-days {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .forecast-day {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+        }
+
+        .forecast-day:not(:last-child) {
+            border-bottom: 1px dashed #eee;
+        }
+
+        .day-label { font-weight: 500; min-width: 80px; }
+        .day-temp { font-weight: bold; }
+        .day-icon { font-size: 1.5rem; }
+
+        /* === Состояния загрузки и ошибок === */
+        .loader {
+            text-align: center;
+            padding: 40px;
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        /* === Адаптивность === */
+        @media (max-width: 600px) {
+            .search-row {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+            }
+            .weather-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="app-container">
+        <!-- Структура будет создана через JS -->
+    </div>
+
+    <script>
+        'use strict';
+
+        // --- Константы и Настройки ---
+        const LS_KEY_PRIMARY = 'weather_primary_loc';
+        const LS_KEY_OTHERS = 'weather_additional_cities';
+        
+        // Маппинг кодов погоды WMO в эмодзи
+        const WEATHER_ICONS = {
+            0: '☀️', // Clear sky
+            1: '🌤️', 2: '⛅', 3: '☁️', // Clouds
+            45: '🌫️', 48: '🌫️', // Fog
+            51: '🌦️', 53: '🌦️', 55: '🌦️', // Drizzle
+            61: '🌧️', 63: '🌧️', 65: '🌧️', // Rain
+            71: '❄️', 73: '❄️', 75: '❄️', // Snow
+            80: '🌦️', 81: '🌧️', 82: '🌧️', // Showers
+            95: '⛈️', // Thunderstorm
+        };
+
+        const state = {
+            primaryLocation: null, // { name, lat, lon }
+            additionalCities: [],  // array of { name, lat, lon }
+            isLoading: false
+        };
+
+        // --- Вспомогательные функции DOM (БЕЗ innerHTML) ---
+        function el(tag, props = {}, children = []) {
+            const element = document.createElement(tag);
+            
+            for (const [key, value] of Object.entries(props)) {
+                if (key === 'className') element.className = value;
+                else if (key === 'style' && typeof value === 'object') {
+                    Object.assign(element.style, value);
+                }
+                else if (key.startsWith('on') && typeof value === 'function') {
+                    element.addEventListener(key.substring(2).toLowerCase(), value);
+                }
+                else element.setAttribute(key, value);
+            }
+
+            children.forEach(child => {
+                if (typeof child === 'string') {
+                    element.appendChild(document.createTextNode(child));
+                } else if (child instanceof HTMLElement) {
+                    element.appendChild(child);
+                }
+            });
+            return element;
+        }
+
+        function clearContainer(container) {
+            while (container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+        }
+
+        // --- Логика API ---
+        async function fetchWeather(lat, lon) {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Ошибка получения погоды');
+            return await response.json();
+        }
+
+        async function searchCity(query) {
+            const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=ru&format=json`;
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Ошибка поиска города');
+            const data = await response.json();
+            return data.results || [];
+        }
+
+        // --- Управление состоянием ---
+        function saveToLS() {
+            localStorage.setItem(LS_KEY_PRIMARY, JSON.stringify(state.primaryLocation));
+            localStorage.setItem(LS_KEY_OTHERS, JSON.stringify(state.additionalCities));
+        }
+
+        function loadFromLS() {
+            const primary = localStorage.getItem(LS_KEY_PRIMARY);
+            const others = localStorage.getItem(LS_KEY_OTHERS);
+            if (primary) state.primaryLocation = JSON.parse(primary);
+            if (others) state.additionalCities = JSON.parse(others);
+        }
+
+        // --- Рендеринг интерфейса ---
+        function renderApp() {
+            const app = document.getElementById('app');
+            clearContainer(app);
+
+            app.appendChild(el('h1', {}, ['Прогноз Погоды']));
+
+            // Секция управления
+            const inputEl = el('input', { 
+                type: 'text', 
+                placeholder: 'Введите название города...',
+                id: 'city-input',
+                autocomplete: 'off'
+            });
+
+            const suggestionsList = el('ul', { className: 'suggestions', id: 'suggestions' });
+            const errorLabel = el('div', { className: 'error-msg', id: 'error-label' }, ['Город не найден']);
+
+            const refreshBtn = el('button', { 
+                className: 'btn btn-refresh',
+                onClick: refreshAllData
+            }, ['Обновить']);
+
+            // Обработка ввода для выпадающего списка
+            let debounceTimer;
+            inputEl.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+                clearTimeout(debounceTimer);
+                errorLabel.style.display = 'none';
+
+                if (query.length < 2) {
+                    suggestionsList.style.display = 'none';
+                    return;
+                }
+
+                debounceTimer = setTimeout(async () => {
+                    try {
+                        const cities = await searchCity(query);
+                        showSuggestions(cities, inputEl, suggestionsList);
+                    } catch (err) {
+                        console.error(err);
+                    }
+                }, 500);
+            });
+
+            app.appendChild(el('div', { className: 'controls' }, [
+                el('div', { className: 'search-row' }, [
+                    inputEl,
+                    suggestionsList
+                ]),
+                errorLabel,
+                el('div', { style: { display: 'flex', gap: '10px' } }, [
+                    refreshBtn
+                ])
+            ]));
+
+            // Сетка с погодой
+            const grid = el('div', { className: 'weather-grid', id: 'weather-grid' });
+            app.appendChild(grid);
+
+            if (!state.primaryLocation && state.additionalCities.length === 0) {
+                grid.appendChild(el('div', { className: 'empty-state' }, [
+                    'Добавьте город или разрешите доступ к геопозиции'
+                ]));
+            } else {
+                renderAllWeatherCards(grid);
+            }
+        }
+
+        function showSuggestions(cities, inputEl, listEl) {
+            clearContainer(listEl);
+            if (cities.length === 0) {
+                listEl.style.display = 'none';
+                return;
+            }
+
+            cities.forEach(city => {
+                const name = `${city.name}${city.admin1 ? ', ' + city.admin1 : ''} (${city.country})`;
+                const item = el('li', { 
+                    className: 'suggestion-item',
+                    onClick: () => {
+                        addLocation(city.name, city.latitude, city.longitude);
+                        inputEl.value = '';
+                        listEl.style.display = 'none';
+                    }
+                }, [name]);
+                listEl.appendChild(item);
+            });
+
+            listEl.style.display = 'block';
+        }
+
+        async function renderWeatherCard(location, isPrimary, container) {
+            const card = el('div', { className: 'weather-card' }, [
+                el('div', { className: 'loader' }, ['Загрузка...'])
+            ]);
+            container.appendChild(card);
+
+            try {
+                const data = await fetchWeather(location.lat, location.lon);
+                clearContainer(card);
+
+                // Заголовок карточки
+                const header = el('div', { className: 'card-header' }, [
+                    el('span', { className: 'city-name' }, [isPrimary ? 'Текущее местоположение' : location.name])
+                ]);
+
+                if (!isPrimary) {
+                    header.appendChild(el('button', { 
+                        className: 'btn-remove',
+                        title: 'Удалить',
+                        onClick: () => removeCity(location.name)
+                    }, ['✕']));
+                }
+
+                card.appendChild(header);
+
+                // Список дней
+                const daysList = el('div', { className: 'forecast-days' });
+                
+                // Берем 3 дня (сегодня + 2)
+                for (let i = 0; i < 3; i++) {
+                    const date = new Date(data.daily.time[i]);
+                    const dayName = i === 0 ? 'Сегодня' : date.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric' });
+                    const code = data.daily.weather_code[i];
+                    const icon = WEATHER_ICONS[code] || '❓';
+                    const maxT = Math.round(data.daily.temperature_2m_max[i]);
+                    const minT = Math.round(data.daily.temperature_2m_min[i]);
+
+                    daysList.appendChild(el('div', { className: 'forecast-day' }, [
+                        el('span', { className: 'day-label' }, [dayName]),
+                        el('span', { className: 'day-icon' }, [icon]),
+                        el('span', { className: 'day-temp' }, [`${maxT}° / ${minT}°`])
+                    ]));
+                }
+
+                card.appendChild(daysList);
+
+            } catch (err) {
+                clearContainer(card);
+                card.appendChild(el('div', { style: { color: 'red', padding: '10px' } }, ['Ошибка загрузки']));
+            }
+        }
+
+        function renderAllWeatherCards(container) {
+            if (state.primaryLocation) {
+                renderWeatherCard(state.primaryLocation, true, container);
+            }
+            state.additionalCities.forEach(city => {
+                renderWeatherCard(city, false, container);
+            });
+        }
+
+        // --- Действия пользователя ---
+        function addLocation(name, lat, lon) {
+            const newLoc = { name, lat, lon };
+            
+            // Если первичной еще нет, она становится первой. Иначе - доп. город
+            if (!state.primaryLocation) {
+                state.primaryLocation = newLoc;
+            } else {
+                // Проверка на дубликаты
+                if (state.additionalCities.some(c => c.name === name)) return;
+                state.additionalCities.push(newLoc);
+            }
+            
+            saveToLS();
+            renderApp();
+        }
+
+        function removeCity(name) {
+            state.additionalCities = state.additionalCities.filter(c => c.name !== name);
+            saveToLS();
+            renderApp();
+        }
+
+        function refreshAllData() {
+            renderApp(); // Просто вызываем рендер, он запустит новые fetch запросы внутри карточек
+        }
+
+        // --- Инициализация и Геолокация ---
+        function initGeolocation() {
+            if (!navigator.geolocation) {
+                renderApp();
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    state.primaryLocation = {
+                        name: 'Текущее местоположение',
+                        lat: pos.coords.latitude,
+                        lon: pos.coords.longitude
+                    };
+                    saveToLS();
+                    renderApp();
+                },
+                (err) => {
+                    console.log('Доступ к геопозиции отклонен');
+                    renderApp();
+                }
+            );
+        }
+
+        // Запуск
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLS();
+            if (!state.primaryLocation) {
+                initGeolocation();
+            } else {
+                renderApp();
+            }
+        });
+    </script>
+</body>
+</html>
